@@ -1,0 +1,105 @@
+﻿using GameLore.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace GameLore.Controllers
+{
+    public class ArticlesController : Controller
+    {
+        private readonly GameLoreContext _context;
+        public ArticlesController(GameLoreContext context)
+        {
+            _context = context;
+        }
+
+        public async Task<IActionResult> Details(int id)
+        {
+            var article = await _context.Articles
+                .Include(a => a.Category)
+                .Include(a => a.History)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(a => a.Id == id);
+
+            if (article == null) return NotFound();
+            return View(article);
+        }
+
+        public async Task<IActionResult> Edit(int id)
+        {
+            var article = await _context.Articles.FindAsync(id);
+            if (article == null) return NotFound();
+
+            ViewBag.Categories = await _context.Categories.AsNoTracking().ToListAsync();
+            return View(article);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(Article model)
+        {
+            if (!ModelState.IsValid)
+            {
+                ViewBag.Categories = await _context.Categories.AsNoTracking().ToListAsync();
+                return View(model);
+            }
+
+            var existing = await _context.Articles.FindAsync(model.Id);
+            if (existing == null) return NotFound();
+
+            existing.Title = model.Title;
+            existing.Content = model.Content;
+            existing.CategoryId = model.CategoryId;
+            existing.Updated = System.DateTime.UtcNow;
+
+            _context.EditHistories.Add(new EditHistory { ArticleId = existing.Id, Date = System.DateTime.UtcNow, Editor = "Admin", Note = "Updated via MVC edit" });
+
+            try
+            {
+                await _context.SaveChangesAsync();
+                TempData["SuccessMessage"] = "Article saved.";
+                // Redirect to named route so URL becomes /Articles/{id}
+                return RedirectToRoute("articleDetails", new { id = existing.Id });
+            }
+            catch (System.Exception)
+            {
+                ModelState.AddModelError(string.Empty, "An error occurred while saving. Please try again.");
+                ViewBag.Categories = await _context.Categories.AsNoTracking().ToListAsync();
+                return View(model);
+            }
+        }
+
+        public IActionResult Create()
+        {
+            ViewBag.Categories = _context.Categories.AsNoTracking().ToList();
+            return View(new Article());
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Create(Article model)
+        {
+            if (!ModelState.IsValid)
+            {
+                ViewBag.Categories = _context.Categories.AsNoTracking().ToList();
+                return View(model);
+            }
+
+            model.Created = System.DateTime.UtcNow;
+            model.Updated = model.Created;
+            _context.Articles.Add(model);
+            _context.EditHistories.Add(new EditHistory { ArticleId = model.Id, Date = System.DateTime.UtcNow, Editor = "Admin", Note = "Initial creation" });
+
+            try
+            {
+                await _context.SaveChangesAsync();
+                TempData["SuccessMessage"] = "Article created.";
+                return RedirectToRoute("articleDetails", new { id = model.Id });
+            }
+            catch (System.Exception)
+            {
+                ModelState.AddModelError(string.Empty, "An error occurred while creating the article. Please try again.");
+                ViewBag.Categories = _context.Categories.AsNoTracking().ToList();
+                return View(model);
+            }
+        }
+    }
+}
