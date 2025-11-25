@@ -1,0 +1,55 @@
+﻿@model GameLore.Models.Article
+@{
+    ViewData["Title"] = "Edit Article";
+    var categories = ViewBag.Categories as IEnumerable<GameLore.Models.Category>;
+}
+
+<h2>Edit Article</h2>
+
+<form method="post" asp-controller="Articles" asp-action="Edit">
+    @Html.AntiForgeryToken()
+    @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+    <input type="hidden" asp-for="Id" />
+
+    <div class="mb-3">
+        <label asp-for="Title" class="form-label"></label>
+        <input asp-for="Title" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="CategoryId" class="form-label">Category</label>
+        <select asp-for="CategoryId" class="form-select">
+            @foreach (var c in categories)
+            {
+                <option value="@c.Id" selected="@(c.Id == Model.CategoryId)">@c.Name</option>
+            }
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Content" class="form-label">Content</label>
+        <textarea asp-for="Content" class="form-control" rows="10"></textarea>
+    </div>
+
+    <button type="submit" class="btn btn-success">Save Changes</button>
+    <a asp-controller="Articles" asp-action="Details" asp-route-id="@(Model.Id)" class="btn btn-secondary">Cancel</a>
+</form>
+
+@section Scripts {
+    <script>
+        // Diagnostics: log form submit attempts
+        (function(){
+            var form = document.querySelector('form[asp-action="Edit"], form[action*="/Articles/Edit"]');
+            if (!form) form = document.querySelector('form');
+            if (form) {
+                form.addEventListener('submit', function (e) {
+                    console.log('Edit form submit detected. Form data:');
+                    try {
+                        var fd = new FormData(form);
+                        for (var pair of fd.entries()) { console.log(pair[0]+ ': ' + pair[1]); }
+                    } catch (err) { console.log(err); }
+                });
+            }
+        })();
+    </script>
+}

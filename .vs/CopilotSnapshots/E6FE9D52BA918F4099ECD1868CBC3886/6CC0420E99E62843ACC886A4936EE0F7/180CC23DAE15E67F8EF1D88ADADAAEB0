@@ -1,0 +1,87 @@
+﻿@model GameLore.Models.Article
+@{
+    ViewData["Title"] = "Create Article";
+    var categories = ViewBag.Categories as IEnumerable<GameLore.Models.Category>;
+}
+
+<h2>Create Article</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+
+<form method="post" asp-controller="Articles" asp-action="Create">
+    @Html.AntiForgeryToken()
+    @Html.ValidationSummary(false, "", new { @class = "text-danger" })
+
+    <div class="mb-3">
+        <label asp-for="Title" class="form-label"></label>
+        <input asp-for="Title" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="CategoryId" class="form-label">Category</label>
+        <select asp-for="CategoryId" class="form-select">
+            @foreach (var c in categories)
+            {
+                <option value="@c.Id">@c.Name</option>
+            }
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Content" class="form-label">Content</label>
+        <textarea asp-for="Content" class="form-control" rows="10"></textarea>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Create</button>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-secondary">Cancel</a>
+</form>
+
+<div class="mt-3">
+    <strong>Form debug:</strong>
+    <div id="formDebug" class="small text-muted">(no form detected)</div>
+</div>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="mt-3">
+        <strong>ModelState dump:</strong>
+        <pre>
+@{
+    foreach (var kvp in ViewData.ModelState)
+    {
+        <text>Field: @kvp.Key\n</text>;
+        foreach (var err in kvp.Value.Errors)
+        {
+            <text> - Error: @err.ErrorMessage\n</text>;
+        }
+    }
+}
+        </pre>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        (function(){
+            var form = document.querySelector('form[asp-action="Create"], form[action*="/Articles/Create"]');
+            if (!form) form = document.querySelector('form');
+            var debug = document.getElementById('formDebug');
+            if (form && debug) {
+                debug.textContent = 'action=' + form.action + ' method=' + form.method;
+                form.addEventListener('submit', function (e) {
+                    console.log('Create form submit detected. Form data:');
+                    try {
+                        var fd = new FormData(form);
+                        for (var pair of fd.entries()) { console.log(pair[0]+ ': ' + pair[1]); }
+                    } catch (err) { console.log(err); }
+                });
+            }
+            else if (debug) {
+                debug.textContent = '(form not found on page)';
+            }
+        })();
+    </script>
+}
